@@ -32,7 +32,7 @@ export function TelaEncomendas() {
             <Link
               href={`/pedidos?dia=${d.dia}`}
               onClick={() => setDia(d.dia)}
-              className="font-display text-[22px] font-bold uppercase text-campo underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center font-display text-[22px] font-bold uppercase text-campo underline-offset-4 hover:underline"
             >
               {formatarDia(d.dia)}
             </Link>

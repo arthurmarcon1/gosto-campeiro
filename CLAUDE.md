@@ -10,6 +10,8 @@ O protótipo funcional está em `prototipo/index.html` (abra no navegador; roda 
 
 ## Stack
 
+> **Next.js 16.4:** leia `AGENTS.md` e os guias em `node_modules/next/dist/docs/` antes de mexer em rotas. Neste projeto: o antigo `middleware.ts` agora é `proxy.ts`; `cacheComponents` está ligado (leitura de cookie/banco em Server Component fica dentro de `<Suspense>`); em `try/catch` de rotas e ações chame `unstable_rethrow(e)` primeiro.
+
 - Next.js (App Router, versão estável atual) + TypeScript strict
 - Tailwind CSS
 - PostgreSQL puro, acessado **só no servidor** (Server Actions e Route Handlers) com o driver `postgres` (porsager)
@@ -32,6 +34,8 @@ npm run build
 npm run lint
 npm run typecheck      # tsc --noEmit
 npm run test           # vitest
+npm run teste:concorrencia   # disputa pelo último item (banco local)
+npm run simular:domingo -- --dia=2026-11-29 --pedidos=80 --minutos=5   # carga (banco local)
 ```
 
 ## Variáveis de ambiente
@@ -66,7 +70,7 @@ lib/
   acesso/                  cookie assinado, checagem do código, usuário atual
   hooks/                   useDia, useDadosDoDia (atualização periódica), ...
 db/
-  migrations/              0001 a 0003 (já testadas), próximas numeradas
+  migrations/              0001 a 0004, próximas numeradas
   seed_inicial.sql         cardápio real do Nilton + nomes de quem usa
 scripts/                   migrate.ts, seed.ts
 docs/                      ESPECIFICACAO.md, PROMPTS.md, DEPLOY.md
@@ -97,7 +101,7 @@ prototipo/                 protótipo HTML de referência (não é código de pr
 
 - Um **código da loja** (`LOJA_CODIGO`) é digitado uma vez em cada aparelho, em `/entrar`. Se estiver certo, o servidor grava um cookie httpOnly, assinado com `SESSAO_SEGREDO`, válido por 1 ano. Errou: espera de 1 segundo antes de responder.
 - Depois, em `/quem-sou`, a pessoa toca no próprio nome (lista da tabela `usuarios`, com opção "Adicionar meu nome"). O id fica num cookie e vai como `usuario_id` nos pedidos. Dá para trocar pelo cabeçalho.
-- O middleware manda para `/entrar` quem não tem o cookie válido e para `/quem-sou` quem não escolheu nome.
+- O `proxy.ts` manda para `/entrar` quem não tem o cookie válido e para `/quem-sou` quem não escolheu nome.
 - Motivo do código: o sistema mostra telefone e endereço de clientes; sem ele, qualquer um com o link veria tudo. Se `LOJA_CODIGO` estiver vazio, o acesso fica livre (só usar em desenvolvimento).
 - Todo mundo tem o mesmo poder. Não há papéis.
 

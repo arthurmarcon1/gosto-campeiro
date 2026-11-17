@@ -24,6 +24,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Com o teclado aberto, a tela encolhe e o botão "Salvar pedido" continua visível.
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#2F5D3A" },
     { media: "(prefers-color-scheme: dark)", color: "#111512" },

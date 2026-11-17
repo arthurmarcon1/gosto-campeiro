@@ -44,6 +44,6 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     // Tudo, menos arquivos estáticos, ícones, manifest e a rota do cron (que tem a própria senha).
-    "/((?!_next/static|_next/image|favicon.ico|icones/|manifest.webmanifest|api/manter-ativo).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|icones/|manifest.webmanifest|api/manter-ativo).*)",
   ],
 };
