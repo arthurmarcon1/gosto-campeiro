@@ -125,6 +125,7 @@ export async function buscarClientes(opcoes: {
     select c.id, c.telefone, c.nome, c.endereco, c.observacoes,
            coalesce(f.total, 0) as fiado_aberto,
            coalesce(f.pedidos, 0)::int as pedidos_fiado_aberto,
+           coalesce(f.lista, '[]'::json) as fiado_pedidos,
            (
              select json_build_object(
                'id', p.id, 'dia', p.dia, 'numero', p.numero, 'tipo', p.tipo, 'endereco', p.endereco,
@@ -142,7 +143,9 @@ export async function buscarClientes(opcoes: {
            count(*) over ()::int as total_geral
     from clientes c
     left join lateral (
-      select sum(p.total) as total, count(*) as pedidos
+      select sum(p.total) as total, count(*) as pedidos,
+             json_agg(json_build_object('id', p.id, 'dia', p.dia, 'numero', p.numero, 'total', p.total)
+                      order by p.dia, p.numero) as lista
       from pedidos p
       where p.cliente_id = c.id and p.pagamento = 'fiado' and not p.pago and p.status <> 'cancelado'
     ) f on true

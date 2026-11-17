@@ -137,4 +137,5 @@ export type ClienteComUltimo = Cliente & {
   } | null;
   fiado_aberto: number;
   pedidos_fiado_aberto: number;
+  fiado_pedidos: Array<{ id: string; dia: string; numero: number; total: number }>;
 };

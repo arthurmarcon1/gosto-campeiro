@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
+import { TelaClientes } from "@/components/clientes/TelaClientes";
+
+export const metadata: Metadata = { title: "Clientes · Gosto Campeiro" };
+
 export default function Page() {
-  return <h2 className="text-[22px] uppercase">Clientes</h2>;
+  return <TelaClientes />;
 }
