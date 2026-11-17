@@ -84,7 +84,7 @@ export function AppProvider({
   return (
     <ToastProvider>
       <Contexto value={valor}>
-        <header className="sticky top-0 z-20 border-b border-linha bg-superficie">
+        <header className="z-20 border-b border-linha bg-superficie sm:sticky sm:top-0">
           <Cabecalho
             usuarioNome={usuario.nome}
             dia={dia}

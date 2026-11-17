@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "teste:concorrencia": "tsx --env-file-if-exists=.env.local scripts/teste-concorrencia.ts",
+    "simular:domingo": "tsx --env-file-if-exists=.env.local scripts/simular-domingo.ts"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

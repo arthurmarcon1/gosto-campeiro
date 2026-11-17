@@ -11,15 +11,22 @@ export function Segmented<T extends string>({
   onChange,
   rotulo,
   className,
+  rolavel = false,
 }: {
   opcoes: ReadonlyArray<Opcao<T>>;
   valor: T;
   onChange: (v: T) => void;
   rotulo?: string;
   className?: string;
+  /** Uma linha só, com rolagem lateral (celular). */
+  rolavel?: boolean;
 }) {
   return (
-    <div role="group" aria-label={rotulo} className={cx("flex flex-wrap gap-1.5", className)}>
+    <div
+      role="group"
+      aria-label={rotulo}
+      className={cx("flex gap-1.5", rolavel ? "flex-nowrap overflow-x-auto" : "flex-wrap", className)}
+    >
       {opcoes.map((o) => {
         const on = o.valor === valor;
         return (
@@ -29,7 +36,7 @@ export function Segmented<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(o.valor)}
             className={cx(
-              "min-h-11 sm:min-h-9 rounded-lg border px-3 text-sm font-semibold cursor-pointer",
+              "min-h-11 sm:min-h-9 flex-none rounded-lg border px-3 text-sm font-semibold cursor-pointer whitespace-nowrap",
               on ? "bg-campo border-campo text-campo-tinta" : "bg-fundo border-linha text-tinta hover:border-mudo",
             )}
           >

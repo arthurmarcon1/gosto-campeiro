@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { exigirAcesso, respostaSemAcesso } from "@/lib/acesso/sessao";
 import { diaValido } from "@/lib/dominio/dia";
@@ -11,6 +12,7 @@ export async function responder(corpo: () => Promise<unknown>): Promise<Response
     await exigirAcesso();
     return Response.json(await corpo(), { headers: SEM_CACHE });
   } catch (e) {
+    unstable_rethrow(e); // sinais internos do Next (pré-render, redirect) seguem adiante
     const negado = respostaSemAcesso(e);
     if (negado) return negado;
     if (e instanceof z.ZodError) {

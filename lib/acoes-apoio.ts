@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { ErroAcesso } from "@/lib/acesso/sessao";
 import { traduzirErro } from "@/lib/dominio/erros";
@@ -14,6 +15,7 @@ export async function executar<T>(corpo: () => Promise<Resultado<T>>, dia?: stri
   try {
     return await corpo();
   } catch (e) {
+    unstable_rethrow(e);
     if (e instanceof ErroAcesso) return falha(e.message);
     if (e instanceof z.ZodError) return falha(e.issues[0]?.message ?? "Dados inválidos.");
     const mensagem = e instanceof Error ? e.message : String(e);

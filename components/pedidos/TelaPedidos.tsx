@@ -160,6 +160,7 @@ export function TelaPedidos() {
       ) : (
         <div className="flex flex-col gap-3">
           <Segmented
+            rolavel
             rotulo="Filtrar por status"
             valor={filtro}
             onChange={setFiltro}
