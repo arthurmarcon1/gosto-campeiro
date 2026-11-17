@@ -61,3 +61,46 @@ Do Supabase usamos **só o banco**: nada de Supabase Auth (o acesso é pelo cód
 pg_dump "$DATABASE_URL_DO_SUPABASE" > backup-$(date +%F).sql
 ```
 (Para o `pg_dump`, use a connection string **Session pooler** ou a direta, não a do Transaction pooler.) O botão "Baixar Excel" do Fechamento também serve como cópia dos pedidos.
+
+## Checklist de produção (conferido no código)
+
+| Item | Onde |
+|---|---|
+| `prepare: false` no Transaction pooler (porta 6543) | `lib/db/conexao.ts` detecta a porta 6543 sozinho |
+| SSL fora da máquina local | `lib/db/conexao.ts` (`ssl: "require"` quando o host não é `localhost`) |
+| Fuso da conexão | `America/Sao_Paulo` em toda conexão |
+| Cookie `secure` em produção, `httpOnly`, `sameSite=lax`, 1 ano | `lib/acesso/sessao.ts` |
+| `SESSAO_SEGREDO` curto em produção derruba o app de propósito | `lib/acesso/config.ts` (exige 32+ caracteres) |
+| Nenhuma chave do Supabase no código, nenhum `NEXT_PUBLIC_` | varredura do Prompt 7 (`docs/PILOTO.md`) |
+| Cron diário que mantém o Supabase acordado | `vercel.json` (13:00 UTC = 10:00 em Brasília) → `app/api/manter-ativo/route.ts` |
+| Região das funções perto do banco | `vercel.json` (`"regions": ["gru1"]`) |
+| `db:migrate` idempotente (registra em `_migracoes`) e `db:seed` que não duplica o cardápio | `scripts/migrate.ts`, `scripts/seed.ts` |
+
+## Passo a passo, na ordem
+
+**Supabase**
+1. Pause um projeto antigo se já tiver 2 ativos.
+2. New project → região **South America (São Paulo)** → anote a senha do banco.
+3. **Connect** → copie duas connection strings, trocando `[YOUR-PASSWORD]`:
+   - **Session pooler** (porta 5432): só para migração, seed e backup, do seu computador.
+   - **Transaction pooler** (porta 6543): a `DATABASE_URL` da Vercel.
+4. No seu computador, na pasta do projeto:
+   ```bash
+   DATABASE_URL="<session pooler>" npm run db:migrate
+   DATABASE_URL="<session pooler>" npm run db:seed      # uma vez só
+   ```
+5. **Table Editor**: as tabelas aparecem com RLS ligado e sem policies (é o esperado).
+6. Teste o critério 7 (`docs/PILOTO.md`) com a chave anon: a API REST não devolve dados.
+
+**Vercel**
+1. Repositório **privado** no GitHub (o `.env.local` já está no `.gitignore`).
+2. Add New → Project → Import → Framework Next.js.
+3. Environment Variables (Production e Preview):
+   - `DATABASE_URL` = Transaction pooler (porta 6543)
+   - `LOJA_CODIGO` = o código combinado com o Nilton (ex.: `campeiro-4817`)
+   - `SESSAO_SEGREDO` = `openssl rand -base64 32`
+   - `CRON_SECRET` = outro `openssl rand -base64 32`
+4. Deploy.
+5. Settings → Cron Jobs: confira `/api/manter-ativo` diário. Clique em "Run" uma vez e veja `{"ok":true}` nos logs.
+6. Abra no celular, digite o código, escolha o nome, rode o roteiro de `docs/PILOTO.md`.
+7. Em cada celular: menu do navegador → "Adicionar à tela inicial".
