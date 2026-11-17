@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { CascaDemo } from "@/components/casca/CascaDemo";
+import { AppProvider } from "@/components/casca/AppProvider";
 import { acessoLivre } from "@/lib/acesso/config";
 import { usuarioAtual } from "@/lib/acesso/sessao";
 
@@ -16,8 +16,8 @@ async function Casca({ children }: { children: React.ReactNode }) {
   const usuario = await usuarioAtual();
   if (!usuario) redirect("/quem-sou");
   return (
-    <CascaDemo usuario={usuario} acessoLivre={acessoLivre()}>
+    <AppProvider usuario={usuario} acessoLivre={acessoLivre()}>
       {children}
-    </CascaDemo>
+    </AppProvider>
   );
 }

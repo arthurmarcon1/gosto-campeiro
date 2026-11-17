@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
+import { TelaEstoque } from "@/components/estoque/TelaEstoque";
+
+export const metadata: Metadata = { title: "Estoque · Gosto Campeiro" };
+
 export default function Page() {
-  return <h2 className="text-[22px] uppercase">Estoque</h2>;
+  return <TelaEstoque />;
 }
