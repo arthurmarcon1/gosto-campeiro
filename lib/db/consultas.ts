@@ -6,6 +6,8 @@ import type {
   ClienteComUltimo,
   DadosDia,
   DataComPedidos,
+  Despesa,
+  ResumoDia,
   EstoqueRestante,
   PedidoCompleto,
   Produto,
@@ -184,4 +186,19 @@ export async function linhasEncomendas(desde: string): Promise<LinhaEncomenda[]>
     left join juntos j on j.dia = d.dia
     left join produtos pr on pr.id = j.produto_id
     order by d.dia, pr.ordem`;
+}
+
+export async function resumosEntre(inicio: string, fim: string): Promise<ResumoDia[]> {
+  return db()<ResumoDia[]>`
+    select dia, pedidos::int as pedidos, faturamento, receita_produtos, taxas, recebido, a_receber,
+           custo_produtos, despesas, lucro_bruto, lucro
+    from resumo_dia where dia between ${inicio}::date and ${fim}::date order by dia`;
+}
+
+export async function despesasEntre(inicio: string, fim: string = inicio): Promise<Despesa[]> {
+  return db()<Despesa[]>`
+    select d.id, d.dia, d.descricao, d.categoria, d.valor, d.criado_por, u.nome as criado_por_nome
+    from despesas d left join usuarios u on u.id = d.criado_por
+    where d.dia between ${inicio}::date and ${fim}::date
+    order by d.dia, d.criado_em`;
 }
