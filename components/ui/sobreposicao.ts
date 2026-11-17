@@ -20,10 +20,12 @@ export function useSobreposicao<T extends HTMLElement>(aberto: boolean, onFechar
     document.body.style.overflow = "hidden";
 
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        fecharRef.current();
-      }
+      if (e.key !== "Escape") return;
+      // Com gaveta + modal abertos, só a camada de cima (a última no DOM) fecha.
+      const camadas = document.querySelectorAll('[aria-modal="true"]');
+      if (camadas.length && camadas[camadas.length - 1] !== ref.current) return;
+      e.stopPropagation();
+      fecharRef.current();
     };
     document.addEventListener("keydown", tecla);
 

@@ -30,8 +30,8 @@ export async function estoqueDoDia(dia: string): Promise<EstoqueRestante[]> {
     from estoque_restante where dia = ${dia}::date`;
 }
 
-/** Pedidos de um ou mais dias, com itens e o nome de quem anotou. */
-export async function pedidosDosDias(inicio: string, fim: string = inicio): Promise<PedidoCompleto[]> {
+/** Pedidos com itens e o nome de quem anotou; `onde` é o filtro (fragmento parametrizado). */
+function pedidosCompletos(onde: ReturnType<ReturnType<typeof db>>) {
   return db()<PedidoCompleto[]>`
     select p.id, p.dia, p.numero, p.cliente_id, p.cliente_nome, p.cliente_telefone, p.canal, p.tipo,
            p.endereco, p.horario, p.taxa_entrega, p.total, p.pagamento, p.pago, p.troco_para,
@@ -50,8 +50,28 @@ export async function pedidosDosDias(inicio: string, fim: string = inicio): Prom
            ), '[]'::json) as itens
     from pedidos p
     left join usuarios u on u.id = p.criado_por
-    where p.dia between ${inicio}::date and ${fim}::date
+    where ${onde}
     order by p.dia, p.numero`;
+}
+
+/** Pedidos de um ou mais dias (inclusive), com itens. */
+export async function pedidosDosDias(inicio: string, fim: string = inicio): Promise<PedidoCompleto[]> {
+  return pedidosCompletos(db()`p.dia between ${inicio}::date and ${fim}::date`);
+}
+
+export async function pedidoPorId(id: string): Promise<PedidoCompleto | null> {
+  const [p] = await pedidosCompletos(db()`p.id = ${id}::uuid`);
+  return p ?? null;
+}
+
+/** Pedidos fiado ainda não pagos, de todos os dias. */
+export async function fiadoEmAberto(): Promise<PedidoCompleto[]> {
+  return pedidosCompletos(db()`p.pagamento = 'fiado' and not p.pago and p.status <> 'cancelado'`);
+}
+
+/** Pedidos não pagos (fora fiado) de um dia: "Falta receber". */
+export async function faltaReceberDoDia(dia: string): Promise<PedidoCompleto[]> {
+  return pedidosCompletos(db()`p.dia = ${dia}::date and not p.pago and p.status <> 'cancelado'`);
 }
 
 /** Datas de hoje em diante com pedidos ativos (atalhos do cabeçalho). */

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, ToastProvider } from "@/components/ui";
-import { PedidoDrawer, type AberturaPedido } from "@/components/pedidos/PedidoDrawer";
+import { NovoPedidoDrawer, type AberturaPedido } from "@/components/pedidos/NovoPedidoDrawer";
 import type { DadosDia } from "@/lib/db/tipos";
 import { formatarDia, hoje } from "@/lib/dominio/dia";
 import { pedidosAtivos } from "@/lib/dominio/pedidos";
@@ -126,7 +126,7 @@ export function AppProvider({
           + Novo pedido
         </Button>
 
-        <PedidoDrawer
+        <NovoPedidoDrawer
           abertura={abertura}
           onFechar={() => setAbertura(null)}
           diaCabecalho={dia}
