@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+/**
+ * Comportamento comum de Modal e Drawer: Esc fecha, trava a rolagem do fundo,
+ * põe o foco no primeiro campo e devolve o foco ao sair.
+ */
+export function useSobreposicao<T extends HTMLElement>(aberto: boolean, onFechar: () => void, focarPrimeiro = true) {
+  const ref = useRef<T>(null);
+  const fecharRef = useRef(onFechar);
+  useEffect(() => {
+    fecharRef.current = onFechar;
+  });
+
+  useEffect(() => {
+    if (!aberto) return;
+    const anterior = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        fecharRef.current();
+      }
+    };
+    document.addEventListener("keydown", tecla);
+
+    const t = window.setTimeout(() => {
+      const el = ref.current;
+      if (!el || el.contains(document.activeElement)) return;
+      const alvo = focarPrimeiro
+        ? el.querySelector<HTMLElement>("[data-autofocus], input:not([type=hidden]), select, textarea, button")
+        : el;
+      alvo?.focus();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("keydown", tecla);
+      document.body.style.overflow = overflow;
+      anterior?.focus?.();
+    };
+  }, [aberto, focarPrimeiro]);
+
+  return ref;
+}

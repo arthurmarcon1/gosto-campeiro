@@ -1,26 +1,160 @@
 @import "tailwindcss";
 
+/*
+  Tokens do Gosto Campeiro (ver "Design" no CLAUDE.md).
+  As cores são variáveis CSS para o tema escuro trocar tudo num lugar só.
+  Uso no Tailwind: bg-fundo, bg-superficie, text-tinta, text-mudo, border-linha,
+  bg-campo, text-campo-tinta, bg-campo-suave, text-brasa, bg-brasa-suave,
+  text-ok, bg-ok-suave, text-atencao, bg-atencao-suave, text-erro, bg-erro-suave.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --fundo: #edf0ea;
+  --superficie: #ffffff;
+  --tinta: #1d231f;
+  --mudo: #5b675f;
+  --linha: #d3d9d0;
+  --campo: #2f5d3a;
+  --campo-tinta: #ffffff;
+  --campo-suave: #dce8db;
+  --brasa: #b45309;
+  --brasa-suave: #fbebd5;
+  --ok: #1f7a47;
+  --ok-suave: #d9f0e1;
+  --atencao: #a16207;
+  --atencao-suave: #fdf1cf;
+  --erro: #b42318;
+  --erro-suave: #fbe2df;
+  --sombra: 0 1px 2px rgb(20 30 22 / 0.06), 0 2px 8px rgb(20 30 22 / 0.05);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --fundo: #111512;
+    --superficie: #1a201c;
+    --tinta: #e6ebe6;
+    --mudo: #9aa79e;
+    --linha: #2d3630;
+    --campo: #79bc89;
+    --campo-tinta: #0d1510;
+    --campo-suave: #22362a;
+    --brasa: #f0a14b;
+    --brasa-suave: #3a2a16;
+    --ok: #5fcb8c;
+    --ok-suave: #173325;
+    --atencao: #e8b84a;
+    --atencao-suave: #3a3014;
+    --erro: #f2857a;
+    --erro-suave: #3d1d1a;
+    --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.25);
+    color-scheme: dark;
   }
 }
 
+:root[data-theme="dark"] {
+  --fundo: #111512;
+  --superficie: #1a201c;
+  --tinta: #e6ebe6;
+  --mudo: #9aa79e;
+  --linha: #2d3630;
+  --campo: #79bc89;
+  --campo-tinta: #0d1510;
+  --campo-suave: #22362a;
+  --brasa: #f0a14b;
+  --brasa-suave: #3a2a16;
+  --ok: #5fcb8c;
+  --ok-suave: #173325;
+  --atencao: #e8b84a;
+  --atencao-suave: #3a3014;
+  --erro: #f2857a;
+  --erro-suave: #3d1d1a;
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.25);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-tinta: var(--tinta);
+  --color-mudo: var(--mudo);
+  --color-linha: var(--linha);
+  --color-campo: var(--campo);
+  --color-campo-tinta: var(--campo-tinta);
+  --color-campo-suave: var(--campo-suave);
+  --color-brasa: var(--brasa);
+  --color-brasa-suave: var(--brasa-suave);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --color-atencao: var(--atencao);
+  --color-atencao-suave: var(--atencao-suave);
+  --color-erro: var(--erro);
+  --color-erro-suave: var(--erro-suave);
+
+  --font-display: var(--fonte-display), "Arial Narrow", system-ui, sans-serif;
+  --font-sans: var(--fonte-texto), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --shadow-card: var(--sombra);
+
+  /* Regra fixa: raio máximo de 8px, inclusive nas classes maiores */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
+}
+
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--campo);
+  outline-offset: 2px;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-gaveta {
+    animation: gaveta 0.18s ease-out;
+  }
+  @keyframes gaveta {
+    from {
+      transform: translateX(24px);
+      opacity: 0.6;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
 }
