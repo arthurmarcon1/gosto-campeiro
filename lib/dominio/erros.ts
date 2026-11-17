@@ -22,6 +22,12 @@ export function traduzirErro(mensagem: string | null | undefined, dia?: string):
     const quando = dia ? ` no ${formatarDia(dia)}` : "";
     return `Sem estoque suficiente de ${produto}${quando}. Diminua a quantidade ou aumente o estoque na aba Estoque.`;
   }
+  const abaixo = m.match(/ESTOQUE_ABAIXO_DO_VENDIDO:([\d.]+)/);
+  if (abaixo) {
+    const vendido = Number(abaixo[1]).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+    return `Já foram vendidos ${vendido} nesse dia. O preparado não pode ser menor que isso.`;
+  }
+  if (m.includes("QUANTIDADE_INVALIDA")) return "Quantidade inválida.";
   if (m.includes("ENDERECO_OBRIGATORIO")) return "Pedido de entrega precisa de endereço.";
   if (m.includes("SEM_ITENS")) return "Adicione pelo menos um item.";
   if (m.includes("NOME_OBRIGATORIO")) return "Coloque o nome do cliente.";
