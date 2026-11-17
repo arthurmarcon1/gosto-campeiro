@@ -1,6 +1,7 @@
 import "server-only";
 import { hoje } from "@/lib/dominio/dia";
 import { db } from "./index";
+import type { LinhaEncomenda } from "@/lib/dominio/encomendas";
 import type {
   ClienteComUltimo,
   DadosDia,
@@ -152,4 +153,35 @@ export async function buscarClientes(opcoes: {
   const total = linhas[0]?.total_geral ?? 0;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return { clientes: linhas.map(({ total_geral, ...c }) => c), total };
+}
+
+/**
+ * Encomendas de hoje em diante: uma consulta só, por dia e produto,
+ * com o já encomendado (pedidos não cancelados) e a base de produção (estoque do dia).
+ */
+export async function linhasEncomendas(desde: string): Promise<LinhaEncomenda[]> {
+  return db()<LinhaEncomenda[]>`
+    with ped as (
+      select dia, count(*)::int as pedidos, sum(total) as total
+      from pedidos where dia >= ${desde}::date and status <> 'cancelado'
+      group by dia
+    ), enc as (
+      select p.dia, i.produto_id, sum(i.quantidade) as encomendado
+      from pedido_itens i join pedidos p on p.id = i.pedido_id
+      where p.dia >= ${desde}::date and p.status <> 'cancelado' and i.produto_id is not null
+      group by p.dia, i.produto_id
+    ), est as (
+      select dia, produto_id, quantidade from estoque_dia where dia >= ${desde}::date
+    ), juntos as (
+      select coalesce(enc.dia, est.dia) as dia, coalesce(enc.produto_id, est.produto_id) as produto_id,
+             coalesce(enc.encomendado, 0) as encomendado, est.quantidade as preparado
+      from enc full join est on est.dia = enc.dia and est.produto_id = enc.produto_id
+    )
+    select d.dia, coalesce(ped.pedidos, 0) as pedidos, coalesce(ped.total, 0) as total,
+           j.produto_id, pr.nome, pr.unidade, pr.ordem, coalesce(j.encomendado, 0) as encomendado, j.preparado
+    from (select dia from ped union select dia from juntos) d
+    left join ped on ped.dia = d.dia
+    left join juntos j on j.dia = d.dia
+    left join produtos pr on pr.id = j.produto_id
+    order by d.dia, pr.ordem`;
 }
