@@ -112,6 +112,10 @@ function Formulario({ abertura, onFechar, diaCabecalho, dadosCabecalho, onSalvou
   const [salvando, setSalvando] = useState(false);
   const [erroServidor, setErroServidor] = useState<string | null>(null);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  // Fechado por padrão (lançar = nome + itens). Abre sozinho se o pedido já tem algo fora do padrão.
+  const [detalhesAbertos, setDetalhesAbertos] = useState(
+    !!editando && (!!editando.horario || !!editando.observacoes || editando.canal !== "whatsapp"),
+  );
 
   const nome = pareceTelefone(principal) ? outro : principal;
   const telefone = pareceTelefone(principal) ? principal : outro;
@@ -245,7 +249,12 @@ function Formulario({ abertura, onFechar, diaCabecalho, dadosCabecalho, onSalvou
       <Drawer
         aberto
         onFechar={fechar}
-        titulo={editando ? `Editar pedido #${editando.numero}` : "Novo pedido"}
+        titulo={
+          <>
+            {editando ? `Editar pedido #${editando.numero}` : "Novo pedido"}
+            <span className="block pt-1 font-sans text-sm font-semibold normal-case text-campo">Para {formatarDia(dia)}</span>
+          </>
+        }
         rodape={
           <>
             {resumoItens.length > 0 ? <p className="line-clamp-2 text-[13px] text-mudo">{resumoItens.join(", ")}</p> : null}
@@ -317,31 +326,6 @@ function Formulario({ abertura, onFechar, diaCabecalho, dadosCabecalho, onSalvou
             </div>
           ) : null}
 
-          {/* 3. Para o dia */}
-          <Campo rotulo="Para o dia" htmlFor="pedido-dia" dica={editando && dia !== editando.dia ? "Mudar a data remarca a encomenda (ganha número novo no outro dia)." : undefined}>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button type="button" className={atalho(dia === h)} onClick={() => setDia(h)}>
-                Hoje
-              </button>
-              <button type="button" className={atalho(dia === prox)} onClick={() => setDia(prox)}>
-                Próximo domingo
-              </button>
-              <input
-                id="pedido-dia"
-                type="date"
-                value={dia}
-                onChange={(e) => e.target.value && setDia(e.target.value)}
-                className="min-h-11 sm:min-h-9 rounded-lg border border-linha bg-fundo px-2"
-              />
-              <span className="text-sm font-semibold text-campo">{formatarDia(dia)}</span>
-            </div>
-          </Campo>
-
-          {/* 4. Canal */}
-          <Campo rotulo="Pedido veio por">
-            <Segmented rotulo="Pedido veio por" opcoes={CANAIS} valor={canal} onChange={setCanal} />
-          </Campo>
-
           {/* 5. Itens */}
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold uppercase tracking-wide text-mudo">Itens</span>
@@ -357,30 +341,18 @@ function Formulario({ abertura, onFechar, diaCabecalho, dadosCabecalho, onSalvou
             )}
           </div>
 
-          {/* 6. Retirada ou entrega + horário */}
-          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
-            <Campo rotulo="Retirada ou entrega">
-              <Segmented
-                rotulo="Retirada ou entrega"
-                opcoes={[
-                  { valor: "retirada", rotulo: "Retirada" },
-                  { valor: "entrega", rotulo: "Entrega" },
-                ]}
-                valor={tipo}
-                onChange={mudarTipo}
-              />
-            </Campo>
-            <Campo rotulo="Horário combinado" htmlFor="pedido-hora">
-              <div className="flex items-center gap-2">
-                <Input id="pedido-hora" type="time" value={horario} onChange={(e) => setHorario(e.target.value)} />
-                {horario ? (
-                  <Button size="sm" variant="ghost" onClick={() => setHorario("")}>
-                    Limpar
-                  </Button>
-                ) : null}
-              </div>
-            </Campo>
-          </div>
+          {/* 6. Retirada ou entrega */}
+          <Campo rotulo="Retirada ou entrega">
+            <Segmented
+              rotulo="Retirada ou entrega"
+              opcoes={[
+                { valor: "retirada", rotulo: "Retirada" },
+                { valor: "entrega", rotulo: "Entrega" },
+              ]}
+              valor={tipo}
+              onChange={mudarTipo}
+            />
+          </Campo>
 
           {/* 7. Endereço e tele */}
           {tipo === "entrega" ? (
@@ -420,10 +392,63 @@ function Formulario({ abertura, onFechar, diaCabecalho, dadosCabecalho, onSalvou
             </Campo>
           ) : null}
 
-          {/* 9. Observações */}
+          {/* 9. Mais detalhes: tudo que é opcional e já vem com padrão */}
+          <details
+            open={detalhesAbertos}
+            onToggle={(e) => setDetalhesAbertos(e.currentTarget.open)}
+            className="rounded-lg border border-linha"
+          >
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 font-semibold">
+              <span>Mais detalhes</span>
+              <span className="text-sm font-normal text-mudo">
+                {[formatarDia(dia), horario ? `às ${horario}` : null, CANAIS.find((c) => c.valor === canal)?.rotulo, observacoes.trim() ? "com observação" : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </summary>
+            <div className="flex flex-col gap-4 border-t border-linha px-3 pb-3 pt-3">
+          {/* Para o dia */}
+          <Campo rotulo="Para o dia" htmlFor="pedido-dia" dica={editando && dia !== editando.dia ? "Mudar a data remarca a encomenda (ganha número novo no outro dia)." : undefined}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button type="button" className={atalho(dia === h)} onClick={() => setDia(h)}>
+                Hoje
+              </button>
+              <button type="button" className={atalho(dia === prox)} onClick={() => setDia(prox)}>
+                Próximo domingo
+              </button>
+              <input
+                id="pedido-dia"
+                type="date"
+                value={dia}
+                onChange={(e) => e.target.value && setDia(e.target.value)}
+                className="min-h-11 sm:min-h-9 rounded-lg border border-linha bg-fundo px-2"
+              />
+              <span className="text-sm font-semibold text-campo">{formatarDia(dia)}</span>
+            </div>
+          </Campo>
+
+          {/* Canal */}
+          <Campo rotulo="Pedido veio por">
+            <Segmented rotulo="Pedido veio por" opcoes={CANAIS} valor={canal} onChange={setCanal} />
+          </Campo>
+
+          <Campo rotulo="Horário combinado" htmlFor="pedido-hora">
+            <div className="flex items-center gap-2">
+              <Input id="pedido-hora" type="time" value={horario} onChange={(e) => setHorario(e.target.value)} />
+              {horario ? (
+                <Button size="sm" variant="ghost" onClick={() => setHorario("")}>
+                  Limpar
+                </Button>
+              ) : null}
+            </div>
+          </Campo>
+
+          {/* Observações */}
           <Campo rotulo="Observações" htmlFor="pedido-obs">
             <Textarea id="pedido-obs" rows={2} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} maxLength={500} />
           </Campo>
+            </div>
+          </details>
           <button type="submit" hidden />
         </form>
       </Drawer>

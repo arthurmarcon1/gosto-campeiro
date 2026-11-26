@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Button, Pill, buttonClasses } from "@/components/ui";
 import type { Canal, PedidoCompleto, Status } from "@/lib/db/tipos";
 import { cx } from "@/lib/cx";
@@ -51,6 +51,8 @@ export const PedidoCard = memo(function PedidoCard({
   const anterior = statusAnterior(p.status);
   const zap = linkWhatsApp(p.cliente_telefone, mensagemConfirmacao(p));
   const cancelado = p.status === "cancelado";
+  // As ações menos usadas ficam atrás de "Mais" para o card ficar simples e evitar cancelar sem querer.
+  const [mais, setMais] = useState(false);
 
   return (
     <article
@@ -127,33 +129,34 @@ export const PedidoCard = memo(function PedidoCard({
                 {avancar}
               </Button>
             ) : null}
-            {anterior ? (
-              <Button
-                size="sm"
-                disabled={ocupado}
-                onClick={() => acoes.onMudarStatus(p, anterior)}
-                aria-label="Voltar etapa"
-                title="Voltar etapa"
-              >
-                ↶
-              </Button>
-            ) : null}
-            <Button size="sm" onClick={() => acoes.onEditar(p)}>
-              Editar
-            </Button>
             {!p.pago ? (
-              <Button size="sm" disabled={ocupado} onClick={() => acoes.onRecebi(p)}>
+              <Button size="sm" disabled={ocupado} onClick={() => acoes.onRecebi(p)} className={avancar ? undefined : "flex-1"}>
                 Recebi
               </Button>
             ) : null}
-            {zap ? (
-              <a href={zap} target="_blank" rel="noopener noreferrer" className={buttonClasses("default", "sm")}>
-                WhatsApp
-              </a>
-            ) : null}
-            <Button size="sm" variant="danger" disabled={ocupado} onClick={() => acoes.onCancelar(p)}>
-              Cancelar
+            <Button size="sm" aria-expanded={mais} onClick={() => setMais((m) => !m)} className="ml-auto">
+              {mais ? "Menos" : "Mais"}
             </Button>
+            {mais ? (
+              <div className="flex w-full flex-wrap gap-1.5">
+                {anterior ? (
+                  <Button size="sm" disabled={ocupado} onClick={() => acoes.onMudarStatus(p, anterior)}>
+                    Voltar etapa
+                  </Button>
+                ) : null}
+                <Button size="sm" onClick={() => acoes.onEditar(p)}>
+                  Editar
+                </Button>
+                {zap ? (
+                  <a href={zap} target="_blank" rel="noopener noreferrer" className={buttonClasses("default", "sm")}>
+                    WhatsApp
+                  </a>
+                ) : null}
+                <Button size="sm" variant="danger" disabled={ocupado} onClick={() => acoes.onCancelar(p)}>
+                  Cancelar pedido
+                </Button>
+              </div>
+            ) : null}
           </>
         )}
       </div>
