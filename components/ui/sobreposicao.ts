@@ -32,8 +32,12 @@ export function useSobreposicao<T extends HTMLElement>(aberto: boolean, onFechar
     const t = window.setTimeout(() => {
       const el = ref.current;
       if (!el || el.contains(document.activeElement)) return;
+      // Primeiro o campo marcado com data-autofocus; senão o primeiro campo; o botão (×) só em último caso.
+      // (querySelector com lista de seletores devolve o primeiro na ordem da página, e o × vem antes.)
       const alvo = focarPrimeiro
-        ? el.querySelector<HTMLElement>("[data-autofocus], input:not([type=hidden]), select, textarea, button")
+        ? (el.querySelector<HTMLElement>("[data-autofocus]") ??
+          el.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea") ??
+          el.querySelector<HTMLElement>("button"))
         : el;
       alvo?.focus();
     }, 0);
