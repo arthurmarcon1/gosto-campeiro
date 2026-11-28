@@ -34,6 +34,7 @@ npm run build
 npm run lint
 npm run typecheck      # tsc --noEmit
 npm run test           # vitest
+npx tsx scripts/testar-conexao.mts   # confere se a DATABASE_URL conecta (versão, hora, fuso)
 npm run teste:concorrencia   # disputa pelo último item (banco local)
 npm run simular:domingo -- --dia=2026-11-29 --pedidos=80 --minutos=5   # carga (banco local)
 ```
@@ -70,7 +71,7 @@ lib/
   acesso/                  cookie assinado, checagem do código, usuário atual
   hooks/                   useDia, useDadosDoDia (atualização periódica), ...
 db/
-  migrations/              0001 a 0004, próximas numeradas
+  migrations/              0001 a 0005, próximas numeradas
   seed_inicial.sql         cardápio real do Nilton + nomes de quem usa
 scripts/                   migrate.ts, seed.ts
 docs/                      ESPECIFICACAO.md, PROMPTS.md, DEPLOY.md
