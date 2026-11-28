@@ -12,8 +12,9 @@ import postgres from "postgres";
 export function criarSql(url: string, opcoes: { max?: number } = {}) {
   const u = new URL(url);
   const local = ["localhost", "127.0.0.1", "::1", "db"].includes(u.hostname);
-  // Transaction pooler do Supabase (porta 6543) não aceita prepared statements.
-  const transactionPooler = u.port === "6543";
+  // Poolers em modo transação não aceitam prepared statements:
+  // Supabase (porta 6543) e Neon (host com "-pooler").
+  const transactionPooler = u.port === "6543" || u.hostname.includes("-pooler");
 
   return postgres(url, {
     prepare: !transactionPooler,
