@@ -9,6 +9,7 @@ import {
   reativarPedido,
 } from "@/app/_acoes/pedidos";
 import { useApp } from "@/components/casca/AppProvider";
+import { cx } from "@/lib/cx";
 import { Button, Input, Modal, Segmented, useToast } from "@/components/ui";
 import type { PedidoCompleto, Status } from "@/lib/db/tipos";
 import { formatarDiaCurto } from "@/lib/dominio/dia";
@@ -33,6 +34,10 @@ export function TelaPedidos() {
   const { dia, dados, carregando, recarregar, abrirPedido } = useApp();
   const toast = useToast();
   const largo = useMedia("(min-width: 768px)", true);
+  // Arrastar cards entre colunas: só no computador (mouse). No celular/tablet ficam os botões.
+  const comMouse = useMedia("(pointer: fine)", false);
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [sobre, setSobre] = useState<Status | null>(null);
   const agora = useAgora(60_000); // "Atrasado" recalcula a cada minuto
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroCelular>("ativos");
@@ -114,6 +119,38 @@ export function TelaPedidos() {
       <PedidoCard key={p.id} pedido={p} atrasado={estaAtrasado(p, agora)} ocupado={ocupados.has(p.id)} acoes={acoes} />
     ));
   const cancelados = lista("cancelado");
+  const podeArrastar = largo && comMouse;
+
+  const soltar = (para: Status, id: string) => {
+    setSobre(null);
+    setArrastando(null);
+    const p = pedidos.find((x) => x.id === id);
+    if (!p || p.status === para || p.status === "cancelado" || ocupados.has(p.id)) return;
+    acoes.onMudarStatus(p, para);
+  };
+  const cardsArrastaveis = (l: PedidoCompleto[]) =>
+    l.map((p) => {
+      const pode = !ocupados.has(p.id);
+      return (
+        <div
+          key={p.id}
+          draggable={pode}
+          title={pode ? "Arraste para outra coluna" : undefined}
+          onDragStart={(e) => {
+            e.dataTransfer.setData("text/plain", p.id);
+            e.dataTransfer.effectAllowed = "move";
+            setArrastando(p.id);
+          }}
+          onDragEnd={() => {
+            setArrastando(null);
+            setSobre(null);
+          }}
+          className={cx(pode && "cursor-grab active:cursor-grabbing", arrastando === p.id && "opacity-40")}
+        >
+          <PedidoCard pedido={p} atrasado={estaAtrasado(p, agora)} ocupado={ocupados.has(p.id)} acoes={acoes} />
+        </div>
+      );
+    });
 
   return (
     <>
@@ -152,8 +189,31 @@ export function TelaPedidos() {
       ) : largo ? (
         <div className="grid grid-cols-2 items-start gap-3.5 xl:grid-cols-4">
           {COLUNAS.map((c) => (
-            <Coluna key={c.status} titulo={c.rotulo} total={lista(c.status).length}>
-              {cards(lista(c.status))}
+            <Coluna
+              key={c.status}
+              titulo={c.rotulo}
+              total={lista(c.status).length}
+              destacada={podeArrastar && sobre === c.status}
+              alvo={
+                podeArrastar && arrastando
+                  ? {
+                      onDragOver: (e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (sobre !== c.status) setSobre(c.status);
+                      },
+                      onDragLeave: (e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSobre(null);
+                      },
+                      onDrop: (e) => {
+                        e.preventDefault();
+                        soltar(c.status, e.dataTransfer.getData("text/plain") || arrastando);
+                      },
+                    }
+                  : undefined
+              }
+            >
+              {podeArrastar ? cardsArrastaveis(lista(c.status)) : cards(lista(c.status))}
             </Coluna>
           ))}
         </div>
@@ -211,9 +271,28 @@ export function TelaPedidos() {
   );
 }
 
-function Coluna({ titulo, total, children }: { titulo: string; total: number; children: React.ReactNode }) {
+function Coluna({
+  titulo,
+  total,
+  destacada = false,
+  alvo,
+  children,
+}: {
+  titulo: string;
+  total: number;
+  destacada?: boolean;
+  alvo?: Pick<React.HTMLAttributes<HTMLElement>, "onDragOver" | "onDragLeave" | "onDrop">;
+  children: React.ReactNode;
+}) {
   return (
-    <section aria-label={titulo} className="flex min-h-28 flex-col gap-2.5 rounded-lg bg-linha/35 p-2.5">
+    <section
+      aria-label={titulo}
+      {...alvo}
+      className={cx(
+        "flex min-h-28 flex-col gap-2.5 rounded-lg bg-linha/35 p-2.5 outline-2 outline-offset-2 outline-transparent transition-colors",
+        destacada && "bg-campo/10 outline-campo",
+      )}
+    >
       <h2 className="flex items-baseline justify-between px-1 text-xl uppercase">
         {titulo}
         <span className="font-display text-xl text-mudo tabular">{total}</span>
