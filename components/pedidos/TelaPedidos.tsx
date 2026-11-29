@@ -10,12 +10,13 @@ import {
 } from "@/app/_acoes/pedidos";
 import { useApp } from "@/components/casca/AppProvider";
 import { cx } from "@/lib/cx";
-import { Button, Input, Modal, Segmented, useToast } from "@/components/ui";
+import { Button, Input, Modal, useToast } from "@/components/ui";
 import type { PedidoCompleto, Status } from "@/lib/db/tipos";
 import { formatarDiaCurto } from "@/lib/dominio/dia";
 import { formatarBRL } from "@/lib/dominio/dinheiro";
 import {
   COLUNAS,
+  colunaDo,
   estaAtrasado,
   faltaEntregar,
   filtrarPorBusca,
@@ -27,7 +28,6 @@ import type { Resultado } from "@/lib/resultado";
 import { FaltaEntregar } from "./FaltaEntregar";
 import { PedidoCard, type AcoesCard } from "./PedidoCard";
 
-type FiltroCelular = "ativos" | "novo" | "preparo" | "pronto";
 type Confirmacao = { tipo: "cancelar" | "apagar"; pedido: PedidoCompleto } | null;
 
 export function TelaPedidos() {
@@ -40,7 +40,6 @@ export function TelaPedidos() {
   const [sobre, setSobre] = useState<Status | null>(null);
   const agora = useAgora(60_000); // "Atrasado" recalcula a cada minuto
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<FiltroCelular>("ativos");
   const [confirmacao, setConfirmacao] = useState<Confirmacao>(null);
   // Mudança de status otimista: o card muda na hora; se o servidor recusar, volta.
   const [otimista, setOtimista] = useState<Record<string, Status>>({});
@@ -53,7 +52,10 @@ export function TelaPedidos() {
   const filtrados = useMemo(() => filtrarPorBusca(pedidos, busca), [pedidos, busca]);
   const porStatus = useMemo(() => {
     const m = new Map<Status, PedidoCompleto[]>();
-    for (const p of filtrados) m.set(p.status, [...(m.get(p.status) ?? []), p]);
+    for (const p of filtrados) {
+      const c = colunaDo(p.status);
+      m.set(c, [...(m.get(c) ?? []), p]);
+    }
     for (const [s, l] of m) m.set(s, ordenarColuna(l));
     return m;
   }, [filtrados]);
@@ -125,7 +127,7 @@ export function TelaPedidos() {
     setSobre(null);
     setArrastando(null);
     const p = pedidos.find((x) => x.id === id);
-    if (!p || p.status === para || p.status === "cancelado" || ocupados.has(p.id)) return;
+    if (!p || colunaDo(p.status) === para || p.status === "cancelado" || ocupados.has(p.id)) return;
     acoes.onMudarStatus(p, para);
   };
   const cardsArrastaveis = (l: PedidoCompleto[]) =>
@@ -187,7 +189,7 @@ export function TelaPedidos() {
           </Button>
         </div>
       ) : largo ? (
-        <div className="grid grid-cols-2 items-start gap-3.5 xl:grid-cols-4">
+        <div className="grid grid-cols-2 items-start gap-3.5">
           {COLUNAS.map((c) => (
             <Coluna
               key={c.status}
@@ -219,23 +221,9 @@ export function TelaPedidos() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <Segmented
-            rolavel
-            rotulo="Filtrar por status"
-            valor={filtro}
-            onChange={setFiltro}
-            opcoes={[
-              { valor: "ativos", rotulo: `Todos (${lista("novo").length + lista("preparo").length + lista("pronto").length})` },
-              { valor: "novo", rotulo: `Novos (${lista("novo").length})` },
-              { valor: "preparo", rotulo: `Preparo (${lista("preparo").length})` },
-              { valor: "pronto", rotulo: `Prontos (${lista("pronto").length})` },
-            ]}
-          />
-          {COLUNAS.filter((c) => c.status !== "finalizado" && (filtro === "ativos" || filtro === c.status)).map((c) => (
-            <Coluna key={c.status} titulo={c.rotulo} total={lista(c.status).length}>
-              {cards(lista(c.status))}
-            </Coluna>
-          ))}
+          <Coluna titulo="Novos" total={lista("novo").length}>
+            {cards(lista("novo"))}
+          </Coluna>
           <Recolhido titulo={`Finalizados (${lista("finalizado").length})`}>{cards(lista("finalizado"))}</Recolhido>
         </div>
       )}
@@ -297,7 +285,11 @@ function Coluna({
         {titulo}
         <span className="font-display text-xl text-mudo tabular">{total}</span>
       </h2>
-      {total === 0 ? <p className="px-1 py-2.5 text-[13px] text-mudo">Nenhum pedido aqui.</p> : children}
+      {total === 0 ? (
+        <p className="px-1 py-2.5 text-[13px] text-mudo">Nenhum pedido aqui.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">{children}</div>
+      )}
     </section>
   );
 }

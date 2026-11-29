@@ -141,7 +141,7 @@ export const PedidoCard = memo(function PedidoCard({
               <div className="flex w-full flex-wrap gap-1.5">
                 {anterior ? (
                   <Button size="sm" disabled={ocupado} onClick={() => acoes.onMudarStatus(p, anterior)}>
-                    Voltar etapa
+                    Voltar para Novos
                   </Button>
                 ) : null}
                 <Button size="sm" onClick={() => acoes.onEditar(p)}>

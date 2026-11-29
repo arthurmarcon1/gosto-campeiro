@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PedidoCompleto, PedidoItem } from "@/lib/db/tipos";
 import {
+  COLUNAS,
+  colunaDo,
   estaAtrasado,
   faltaEntregar,
   filtrarPorBusca,
@@ -64,15 +66,22 @@ function pedido(extra: Partial<PedidoCompleto>): PedidoCompleto {
 
 describe("status", () => {
   it("avança e volta", () => {
-    expect(proximoStatus("novo")).toBe("preparo");
+    expect(proximoStatus("novo")).toBe("finalizado");
     expect(proximoStatus("pronto")).toBe("finalizado");
     expect(proximoStatus("finalizado")).toBeNull();
-    expect(statusAnterior("finalizado")).toBe("pronto");
+    expect(statusAnterior("finalizado")).toBe("novo");
     expect(statusAnterior("novo")).toBeNull();
   });
+  it("só duas colunas; preparo e pronto antigos aparecem em Novos", () => {
+    expect(COLUNAS.map((c) => c.status)).toEqual(["novo", "finalizado"]);
+    expect(colunaDo("preparo")).toBe("novo");
+    expect(colunaDo("pronto")).toBe("novo");
+    expect(colunaDo("finalizado")).toBe("finalizado");
+    expect(colunaDo("cancelado")).toBe("cancelado");
+  });
   it("rótulo muda por status e tipo", () => {
-    expect(rotuloAvancar({ status: "novo", tipo: "retirada" })).toBe("Começar preparo");
-    expect(rotuloAvancar({ status: "preparo", tipo: "retirada" })).toBe("Marcar pronto");
+    expect(rotuloAvancar({ status: "novo", tipo: "retirada" })).toBe("Cliente retirou");
+    expect(rotuloAvancar({ status: "novo", tipo: "entrega" })).toBe("Saiu p/ entrega");
     expect(rotuloAvancar({ status: "pronto", tipo: "retirada" })).toBe("Cliente retirou");
     expect(rotuloAvancar({ status: "pronto", tipo: "entrega" })).toBe("Saiu p/ entrega");
     expect(rotuloAvancar({ status: "finalizado", tipo: "entrega" })).toBeNull();

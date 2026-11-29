@@ -3,15 +3,20 @@ import { centavos } from "./dinheiro";
 import { hoje, horaAgora } from "./dia";
 import { normalizarTelefone } from "./telefone";
 
-export const COLUNAS: ReadonlyArray<{ status: Exclude<Status, "cancelado">; rotulo: string }> = [
+// O quadro usa só duas etapas: Novos e Finalizados (no domingo real ninguém usou "Em preparo" nem "Pronto").
+// O banco ainda aceita "preparo" e "pronto"; pedidos antigos nesses status aparecem em Novos.
+export const COLUNAS: ReadonlyArray<{ status: "novo" | "finalizado"; rotulo: string }> = [
   { status: "novo", rotulo: "Novos" },
-  { status: "preparo", rotulo: "Em preparo" },
-  { status: "pronto", rotulo: "Prontos" },
   { status: "finalizado", rotulo: "Finalizados" },
 ];
 
-const PROXIMO: Partial<Record<Status, Status>> = { novo: "preparo", preparo: "pronto", pronto: "finalizado" };
-const ANTERIOR: Partial<Record<Status, Status>> = { preparo: "novo", pronto: "preparo", finalizado: "pronto" };
+/** Em qual coluna do quadro o pedido aparece. */
+export function colunaDo(s: Status): Status {
+  return s === "preparo" || s === "pronto" ? "novo" : s;
+}
+
+const PROXIMO: Partial<Record<Status, Status>> = { novo: "finalizado", preparo: "finalizado", pronto: "finalizado" };
+const ANTERIOR: Partial<Record<Status, Status>> = { finalizado: "novo" };
 
 export function proximoStatus(s: Status): Status | null {
   return PROXIMO[s] ?? null;
@@ -23,13 +28,13 @@ export function statusAnterior(s: Status): Status | null {
 
 /** Rótulo do botão de avançar: muda por status e por retirada/entrega. */
 export function rotuloAvancar(p: { status: Status; tipo: Tipo }): string | null {
-  if (p.status === "novo") return "Começar preparo";
-  if (p.status === "preparo") return "Marcar pronto";
-  if (p.status === "pronto") return p.tipo === "entrega" ? "Saiu p/ entrega" : "Cliente retirou";
+  if (p.status === "novo" || p.status === "preparo" || p.status === "pronto") {
+    return p.tipo === "entrega" ? "Saiu p/ entrega" : "Cliente retirou";
+  }
   return null;
 }
 
-/** Novos, em preparo e prontos (o contador da aba). */
+/** Ainda não finalizados nem cancelados (o contador da aba). */
 export function pedidosAtivos<T extends { status: Status }>(pedidos: readonly T[]): T[] {
   return pedidos.filter((p) => p.status === "novo" || p.status === "preparo" || p.status === "pronto");
 }
