@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-export type PillTipo = "default" | "atencao" | "erro" | "mudo" | "brasa" | "ok";
+export type PillTipo = "default" | "atencao" | "erro" | "mudo" | "brasa" | "ok" | "tele";
 
 const tipos: Record<PillTipo, string> = {
   default: "bg-campo-suave text-campo",
@@ -10,6 +10,8 @@ const tipos: Record<PillTipo, string> = {
   mudo: "bg-fundo text-mudo",
   brasa: "bg-brasa-suave text-brasa",
   ok: "bg-ok-suave text-ok",
+  /** Selo forte para pedido de tele (entrega). */
+  tele: "bg-brasa text-campo-tinta uppercase tracking-wider",
 };
 
 export function Pill({ tipo = "default", children, className }: { tipo?: PillTipo; children: ReactNode; className?: string }) {

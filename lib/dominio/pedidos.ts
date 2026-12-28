@@ -72,6 +72,13 @@ export function ordenarColuna<T extends Pick<PedidoCompleto, "horario" | "numero
   });
 }
 
+export type FiltroTipo = "todos" | Tipo;
+
+/** Filtro do quadro: todos, só tele (entrega) ou só retirada. */
+export function filtrarPorTipo<T extends { tipo: Tipo }>(pedidos: readonly T[], filtro: FiltroTipo): T[] {
+  return filtro === "todos" ? [...pedidos] : pedidos.filter((p) => p.tipo === filtro);
+}
+
 /** Busca por nome, telefone ou número ("#12" ou "12"). */
 export function filtrarPorBusca<T extends Pick<PedidoCompleto, "cliente_nome" | "cliente_telefone" | "numero">>(
   pedidos: readonly T[],

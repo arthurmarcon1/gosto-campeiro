@@ -68,7 +68,7 @@ export const PedidoCard = memo(function PedidoCard({
         {p.horario ? <span className="font-display text-xl leading-none text-mudo tabular">{p.horario}</span> : null}
         <div className="ml-auto flex flex-wrap justify-end gap-1">
           {atrasado ? <Pill tipo="erro">Atrasado</Pill> : null}
-          <Pill tipo={p.tipo === "entrega" ? "brasa" : "mudo"}>{p.tipo === "entrega" ? "Entrega" : "Retirada"}</Pill>
+          {p.tipo === "entrega" ? <Pill tipo="tele">Tele</Pill> : <Pill tipo="mudo">Retirada</Pill>}
           {p.pagamento === "fiado" && !p.pago ? (
             <Pill tipo="atencao">Fiado</Pill>
           ) : p.pago ? (

@@ -6,6 +6,7 @@ import {
   estaAtrasado,
   faltaEntregar,
   filtrarPorBusca,
+  filtrarPorTipo,
   ordenarColuna,
   pedidosAtivos,
   possiveisDuplicados,
@@ -89,6 +90,15 @@ describe("status", () => {
   it("ativos = novos, em preparo e prontos", () => {
     const l = [pedido({ status: "novo" }), pedido({ status: "finalizado" }), pedido({ status: "cancelado" }), pedido({ status: "pronto" })];
     expect(pedidosAtivos(l)).toHaveLength(2);
+  });
+});
+
+describe("filtrarPorTipo", () => {
+  it("todos, só tele ou só retirada", () => {
+    const l = [pedido({ tipo: "entrega" }), pedido({ tipo: "retirada" }), pedido({ tipo: "entrega" })];
+    expect(filtrarPorTipo(l, "todos")).toHaveLength(3);
+    expect(filtrarPorTipo(l, "entrega")).toHaveLength(2);
+    expect(filtrarPorTipo(l, "retirada")).toHaveLength(1);
   });
 });
 

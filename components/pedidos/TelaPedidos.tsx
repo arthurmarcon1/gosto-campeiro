@@ -10,7 +10,7 @@ import {
 } from "@/app/_acoes/pedidos";
 import { useApp } from "@/components/casca/AppProvider";
 import { cx } from "@/lib/cx";
-import { Button, Input, Modal, useToast } from "@/components/ui";
+import { Button, Input, Modal, Segmented, useToast } from "@/components/ui";
 import type { PedidoCompleto, Status } from "@/lib/db/tipos";
 import { formatarDiaCurto } from "@/lib/dominio/dia";
 import { formatarBRL } from "@/lib/dominio/dinheiro";
@@ -20,6 +20,9 @@ import {
   estaAtrasado,
   faltaEntregar,
   filtrarPorBusca,
+  filtrarPorTipo,
+  naoCancelados,
+  type FiltroTipo,
   ordenarColuna,
   resumoDoDia,
 } from "@/lib/dominio/pedidos";
@@ -40,6 +43,7 @@ export function TelaPedidos() {
   const [sobre, setSobre] = useState<Status | null>(null);
   const agora = useAgora(60_000); // "Atrasado" recalcula a cada minuto
   const [busca, setBusca] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>("todos");
   const [confirmacao, setConfirmacao] = useState<Confirmacao>(null);
   // Mudança de status otimista: o card muda na hora; se o servidor recusar, volta.
   const [otimista, setOtimista] = useState<Record<string, Status>>({});
@@ -49,7 +53,14 @@ export function TelaPedidos() {
     () => (dados?.pedidos ?? []).map((p) => (otimista[p.id] ? { ...p, status: otimista[p.id] } : p)),
     [dados, otimista],
   );
-  const filtrados = useMemo(() => filtrarPorBusca(pedidos, busca), [pedidos, busca]);
+  const filtrados = useMemo(
+    () => filtrarPorTipo(filtrarPorBusca(pedidos, busca), filtroTipo),
+    [pedidos, busca, filtroTipo],
+  );
+  const contagemTipo = useMemo(() => {
+    const ativos = naoCancelados(pedidos);
+    return { todos: ativos.length, entrega: filtrarPorTipo(ativos, "entrega").length, retirada: filtrarPorTipo(ativos, "retirada").length };
+  }, [pedidos]);
   const porStatus = useMemo(() => {
     const m = new Map<Status, PedidoCompleto[]>();
     for (const p of filtrados) {
@@ -164,6 +175,16 @@ export function TelaPedidos() {
           placeholder="Buscar por nome, telefone ou #número"
           aria-label="Buscar pedido"
           className="max-w-sm flex-[1_1_220px] bg-superficie"
+        />
+        <Segmented
+          rotulo="Filtrar por tele ou retirada"
+          valor={filtroTipo}
+          onChange={setFiltroTipo}
+          opcoes={[
+            { valor: "todos", rotulo: `Todos (${contagemTipo.todos})` },
+            { valor: "entrega", rotulo: `Tele (${contagemTipo.entrega})` },
+            { valor: "retirada", rotulo: `Retirada (${contagemTipo.retirada})` },
+          ]}
         />
         <p className="text-sm text-mudo">
           <b className="text-tinta tabular">{resumo.pedidos}</b> {resumo.pedidos === 1 ? "pedido" : "pedidos"} em{" "}

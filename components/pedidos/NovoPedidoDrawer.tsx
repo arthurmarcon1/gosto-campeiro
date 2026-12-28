@@ -5,11 +5,9 @@ import { salvarPedido } from "@/app/_acoes/pedidos";
 import { Button, Campo, Drawer, Input, Modal, Segmented, Textarea, useToast } from "@/components/ui";
 import type { Canal, ClienteComUltimo, DadosDia, Pagamento, PedidoCompleto, Tipo } from "@/lib/db/tipos";
 import { cx } from "@/lib/cx";
-import { copiarTexto } from "@/lib/copiar";
 import { formatarDia, formatarDiaCurto, hoje, proximoDomingo } from "@/lib/dominio/dia";
 import { centavos, formatarBRL, lerValor, valorParaCampo } from "@/lib/dominio/dinheiro";
 import { linhaItem } from "@/lib/dominio/itens";
-import { mensagemConfirmacao } from "@/lib/dominio/mensagens";
 import { possiveisDuplicados, restanteDoProduto } from "@/lib/dominio/pedidos";
 import { formatarTelefone, pareceTelefone } from "@/lib/dominio/telefone";
 import { BuscaCliente } from "./BuscaCliente";
@@ -216,21 +214,11 @@ function Formulario({ abertura, onFechar, diaCabecalho, dadosCabecalho, onSalvou
     }
     await onSalvou();
     onFechar();
+    // Pedido novo: sem aviso (o card já aparece no quadro; pedido do Nilton).
+    // Edição: avisa, porque remarcar muda o número do pedido.
+    if (!editando) return;
     const p = r.dados.pedido;
-    const texto = editando
-      ? r.dados.remarcado
-        ? `Pedido remarcado para ${formatarDia(p.dia)} como #${p.numero}`
-        : `Pedido #${p.numero} atualizado`
-      : `Pedido #${p.numero} lançado para ${formatarDia(p.dia)}`;
-    toast(texto, {
-      acao: {
-        rotulo: "Copiar confirmação",
-        onClick: async () => {
-          const ok = await copiarTexto(mensagemConfirmacao(p));
-          toast(ok ? "Confirmação copiada" : "Não deu para copiar neste aparelho", ok ? undefined : { tipo: "erro" });
-        },
-      },
-    });
+    toast(r.dados.remarcado ? `Pedido remarcado para ${formatarDia(p.dia)} como #${p.numero}` : `Pedido #${p.numero} atualizado`);
   };
 
   const h = hoje();
